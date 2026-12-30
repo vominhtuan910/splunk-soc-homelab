@@ -17,5 +17,3 @@ Summary of the exported dashboard in [reports/07_security_dashboard.pdf](../repo
 | **IDS/IPS Snort** | Total IDS/IPS Alert, Top IDS/IPS Signature, IDS/IPS Severity | Single-value KPI (`1,782`); severity breakdown (`high`, `medium`, `Null`) |
 | **Web Server** | Web Request (timechart), HTTP Status, Top URL, Web Attack Detection | HTTP statuses: `200`, `301`, `302`, `400`, `404`, `405`, `417`; `/DVWA/` endpoints & Snort alerts |
 | **Security Timeline** | Multi-category Security Timeline | Event distribution across `Auth`, `Firewall`, `IDS`, `Web`, `Other` |
-
-
