@@ -1,6 +1,6 @@
 # Security Dashboard Overview
 
-Summary of the exported dashboard in `reports/07_security_dashboard.pdf` (timestamp: `2026-12-09 15:58:22 SE Asia Standard Time`).
+Summary of the exported dashboard in [reports/07_security_dashboard.pdf](../reports/07_security_dashboard.pdf) (timestamp: `2026-12-09 15:58:22 SE Asia Standard Time`).
 
 ## Key Snapshot Metrics
 

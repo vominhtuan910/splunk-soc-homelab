@@ -1,0 +1,351 @@
+<form version="1.1" theme="light">
+  <label>Splunk Lab Security Dashboard</label>
+  <description>Dashboard for education purpose</description>
+  <fieldset submitButton="false">
+    <input type="time" token="time_tok">
+      <label>Time Range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="text" token="src_ip_tok" searchWhenChanged="true">
+      <label>Source IP</label>
+      <default>*</default>
+      <initialValue>*</initialValue>
+    </input>
+    <input type="text" token="dest_ip_tok" searchWhenChanged="true">
+      <label>Destination IP</label>
+      <default>*</default>
+      <initialValue>*</initialValue>
+    </input>
+    <input type="text" token="user_tok" searchWhenChanged="true">
+      <label>User</label>
+      <default>*</default>
+      <initialValue>*</initialValue>
+    </input>
+    <input type="text" token="host_tok" searchWhenChanged="true">
+      <label>Host</label>
+      <default>*</default>
+      <initialValue>*</initialValue>
+    </input>
+    <input type="dropdown" token="event_type_tok" searchWhenChanged="true">
+      <label>Event Type</label>
+      <choice value="*">All Events</choice>
+      <choice value="Auth">Authentication</choice>
+      <choice value="Firewall">Firewall (pfSense)</choice>
+      <choice value="IDS">IDS/IPS (Snort)</choice>
+      <choice value="Web">Web Server (Apache)</choice>
+      <search>
+        <query/>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </search>
+      <default>*</default>
+      <initialValue>*</initialValue>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Total Security Event</title>
+      <single>
+        <title>Total Security Event</title>
+        <search>
+          <query>index="lab_realtime_logs"
+| eval event_category=case(sourcetype IN ("WinEventLog","linux_secure"),"Auth", sourcetype="pfsense:filterlog","Firewall", sourcetype="pfsense:snort","IDS", sourcetype="apache:access:combined","Web", true(),"Other")
+| eval f_src=coalesce(src_ip, src, "N/A"), f_dest=coalesce(dest_ip, dest, host, "N/A"), f_user=coalesce(user, "N/A"), f_host=coalesce(host, dest, "N/A")
+| search event_category="$event_type_tok$" f_src="$src_ip_tok$" f_dest="$dest_ip_tok$" f_user="$user_tok$" f_host="$host_tok$"
+| stats count</query>
+          <earliest>$time_tok.earliest$</earliest>
+          <latest>$time_tok.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="refresh.display">progressbar</option>
+      </single>
+    </panel>
+    <panel>
+      <title>Authentication</title>
+      <chart>
+        <title>Successful/Failed Login</title>
+        <search>
+          <query>index="lab_realtime_logs" ((sourcetype="WinEventLog" EventCode IN (4624, 4625)) OR (sourcetype="linux_secure" ("Accepted" OR "Failed password")))
+| where isnotnull(user) AND NOT match(user, "(?i)(\$$|^system$|^local service$|^network service$|^anonymous logon$|^dwm-|^umfd-)")
+| eval login_status=if(EventCode=4624 OR match(_raw, "Accepted"), "Success", "Failed")
+| eval event_category="Auth", f_src=coalesce(src_ip, src, "N/A"), f_dest=coalesce(dest_ip, dest, host, "N/A"), f_user=coalesce(user, "N/A"), f_host=coalesce(host, dest, "N/A")
+| search event_category="$event_type_tok$" f_src="$src_ip_tok$" f_dest="$dest_ip_tok$" f_user="$user_tok$" f_host="$host_tok$"
+| stats count by login_status</query>
+          <earliest>$time_tok.earliest$</earliest>
+          <latest>$time_tok.latest$</latest>
+        </search>
+        <option name="charting.chart">pie</option>
+        <option name="charting.drilldown">none</option>
+        <option name="refresh.display">progressbar</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Authentication</title>
+      <chart>
+        <title>Failed Login by User</title>
+        <search>
+          <query>index="lab_realtime_logs" ((sourcetype="WinEventLog" EventCode=4625) OR (sourcetype="linux_secure" "Failed password"))
+| eval event_category="Auth", f_src=coalesce(src_ip, src, "N/A"), f_dest=coalesce(dest_ip, dest, host, "N/A"), f_user=coalesce(user, "Unknown"), f_host=coalesce(host, dest, "N/A")
+| search event_category="$event_type_tok$" f_src="$src_ip_tok$" f_dest="$dest_ip_tok$" f_user="$user_tok$" f_host="$host_tok$"
+| stats count as failed_attempts by f_user | sort - failed_attempts | head 10</query>
+          <earliest>$time_tok.earliest$</earliest>
+          <latest>$time_tok.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.drilldown">none</option>
+        <option name="refresh.display">progressbar</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Authentication</title>
+      <chart>
+        <title>Failed Login by Source IP</title>
+        <search>
+          <query>index="lab_realtime_logs" ((sourcetype="WinEventLog" EventCode=4625) OR (sourcetype="linux_secure" "Failed password"))
+| eval event_category="Auth", f_src=coalesce(src_ip, src, "Unknown"), f_dest=coalesce(dest_ip, dest, host, "N/A"), f_user=coalesce(user, "N/A"), f_host=coalesce(host, dest, "N/A")
+| search event_category="$event_type_tok$" f_src="$src_ip_tok$" f_dest="$dest_ip_tok$" f_user="$user_tok$" f_host="$host_tok$"
+| stats count as failed_attempts by f_src | sort - failed_attempts | head 10</query>
+          <earliest>$time_tok.earliest$</earliest>
+          <latest>$time_tok.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.drilldown">none</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Authentication</title>
+      <table>
+        <title>Off-hour Login</title>
+        <search>
+          <query>index="lab_realtime_logs" ((sourcetype="WinEventLog" EventCode=4624 Logon_Type IN (2, 10)) OR (sourcetype="linux_secure" "Accepted"))
+| where isnotnull(user) AND NOT match(user, "(?i)(\$$|^system$|^local service$|^network service$|^anonymous logon$|^dwm-|^umfd-)")
+| eval hhmm=tonumber(strftime(_time, "%H%M")), wday=tonumber(strftime(_time, "%u"))
+| where hhmm &lt; 830 OR hhmm &gt; 1730 OR wday &gt; 5
+| eval event_category="Auth", f_src=coalesce(src_ip, src, "Local"), f_dest=coalesce(dest_ip, dest, host, "N/A"), f_user=coalesce(user, "N/A"), f_host=coalesce(host, dest, "N/A")
+| search event_category="$event_type_tok$" f_src="$src_ip_tok$" f_dest="$dest_ip_tok$" f_user="$user_tok$" f_host="$host_tok$"
+| table _time, sourcetype, f_user, f_src, f_dest, Logon_Type</query>
+          <earliest>$time_tok.earliest$</earliest>
+          <latest>$time_tok.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Firewall</title>
+      <chart>
+        <title>Top Source IP</title>
+        <search>
+          <query>index="lab_realtime_logs"
+| eval event_category=case(sourcetype IN ("WinEventLog","linux_secure"),"Auth", sourcetype="pfsense:filterlog","Firewall", sourcetype="pfsense:snort","IDS", sourcetype="apache:access:combined","Web", true(),"Other")
+| eval f_src=coalesce(src_ip, src, "N/A"), f_dest=coalesce(dest_ip, dest, host, "N/A"), f_user=coalesce(user, "N/A"), f_host=coalesce(host, dest, "N/A")
+| search event_category="$event_type_tok$" f_src="$src_ip_tok$" f_dest="$dest_ip_tok$" f_user="$user_tok$" f_host="$host_tok$" f_src!="N/A"
+| stats count by f_src | sort - count | head 10</query>
+          <earliest>$time_tok.earliest$</earliest>
+          <latest>$time_tok.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.drilldown">none</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Firewall</title>
+      <chart>
+        <title>Top Destination IP</title>
+        <search>
+          <query>index="lab_realtime_logs"
+| eval event_category=case(sourcetype IN ("WinEventLog","linux_secure"),"Auth", sourcetype="pfsense:filterlog","Firewall", sourcetype="pfsense:snort","IDS", sourcetype="apache:access:combined","Web", true(),"Other")
+| eval f_src=coalesce(src_ip, src, "N/A"), f_dest=coalesce(dest_ip, dest, host, "N/A"), f_user=coalesce(user, "N/A"), f_host=coalesce(host, dest, "N/A")
+| search event_category="$event_type_tok$" f_src="$src_ip_tok$" f_dest="$dest_ip_tok$" f_user="$user_tok$" f_host="$host_tok$" f_dest!="N/A"
+| stats count by f_dest | sort - count | head 10</query>
+          <earliest>$time_tok.earliest$</earliest>
+          <latest>$time_tok.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.drilldown">none</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Firewall</title>
+      <chart>
+        <title>Firewall Allow/Deny</title>
+        <search>
+          <query>index="lab_realtime_logs" sourcetype="pfsense:filterlog"
+| eval event_category="Firewall", f_src=coalesce(src_ip, src, "N/A"), f_dest=coalesce(dest_ip, dest, host, "N/A"), f_user="N/A", f_host=coalesce(host, "pfSense")
+| search event_category="$event_type_tok$" f_src="$src_ip_tok$" f_dest="$dest_ip_tok$" f_user="$user_tok$" f_host="$host_tok$"
+| stats count by action</query>
+          <earliest>$time_tok.earliest$</earliest>
+          <latest>$time_tok.latest$</latest>
+        </search>
+        <option name="charting.chart">pie</option>
+        <option name="charting.drilldown">none</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Firewall</title>
+      <chart>
+        <title>Network Traffic</title>
+        <search>
+          <query>index="lab_realtime_logs" sourcetype="pfsense:filterlog"
+| eval d_port=coalesce(dest_port, dst_port)
+| where isnotnull(d_port)
+| eval proto_port=upper(coalesce(transport, protocol, "TCP"))."/".d_port
+| eval event_category="Firewall", f_src=coalesce(src_ip, src, "N/A"), f_dest=coalesce(dest_ip, dest, host, "N/A"), f_user="N/A", f_host=coalesce(host, "pfSense")
+| search event_category="$event_type_tok$" f_src="$src_ip_tok$" f_dest="$dest_ip_tok$" f_user="$user_tok$" f_host="$host_tok$"
+| stats count by proto_port | sort - count | head 10</query>
+          <earliest>$time_tok.earliest$</earliest>
+          <latest>$time_tok.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.drilldown">none</option>
+        <option name="refresh.display">progressbar</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>IDS/IPS Snort</title>
+      <single>
+        <title>Total IDS/IPS Alert</title>
+        <search>
+          <query>index="lab_realtime_logs" sourcetype="pfsense:snort"
+| eval event_category="IDS", f_src=coalesce(src_ip, src, "N/A"), f_dest=coalesce(dest_ip, dest, host, "N/A"), f_user="N/A", f_host=coalesce(host, "pfSense")
+| search event_category="$event_type_tok$" f_src="$src_ip_tok$" f_dest="$dest_ip_tok$" f_user="$user_tok$" f_host="$host_tok$"
+| stats count</query>
+          <earliest>$time_tok.earliest$</earliest>
+          <latest>$time_tok.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </single>
+    </panel>
+    <panel>
+      <title>IDS/IPS Snort</title>
+      <chart>
+        <title>Top IDS/IPS Signature</title>
+        <search>
+          <query>index="lab_realtime_logs" sourcetype="pfsense:snort"
+| eval event_category="IDS", f_src=coalesce(src_ip, src, "N/A"), f_dest=coalesce(dest_ip, dest, host, "N/A"), f_user="N/A", f_host=coalesce(host, "pfSense")
+| search event_category="$event_type_tok$" f_src="$src_ip_tok$" f_dest="$dest_ip_tok$" f_user="$user_tok$" f_host="$host_tok$"
+| stats count by signature | sort - count | head 10</query>
+          <earliest>$time_tok.earliest$</earliest>
+          <latest>$time_tok.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.drilldown">none</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>IDS/IPS Snort</title>
+      <chart>
+        <title>IDS/IPS Severity</title>
+        <search>
+          <query>index="lab_realtime_logs" sourcetype="pfsense:snort"
+| eval severity_label=case(severity=1,"1 - High", severity=2,"2 - Medium", severity=3,"3 - Low", true(), tostring(severity))
+| eval event_category="IDS", f_src=coalesce(src_ip, src, "N/A"), f_dest=coalesce(dest_ip, dest, host, "N/A"), f_user="N/A", f_host=coalesce(host, "pfSense")
+| search event_category="$event_type_tok$" f_src="$src_ip_tok$" f_dest="$dest_ip_tok$" f_user="$user_tok$" f_host="$host_tok$"
+| stats count by severity_label</query>
+          <earliest>$time_tok.earliest$</earliest>
+          <latest>$time_tok.latest$</latest>
+        </search>
+        <option name="charting.chart">pie</option>
+        <option name="charting.drilldown">none</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Web server</title>
+      <chart>
+        <title>Web Request</title>
+        <search>
+          <query>index="lab_realtime_logs" sourcetype="apache:access:combined"
+| eval event_category="Web", f_src=coalesce(src_ip, src, "N/A"), f_dest=coalesce(dest_ip, dest, host, "N/A"), f_user="N/A", f_host=coalesce(host, "WebServer")
+| search event_category="$event_type_tok$" f_src="$src_ip_tok$" f_dest="$dest_ip_tok$" f_user="$user_tok$" f_host="$host_tok$"
+| timechart span=1d count as requests</query>
+          <earliest>$time_tok.earliest$</earliest>
+          <latest>$time_tok.latest$</latest>
+        </search>
+        <option name="charting.chart">area</option>
+        <option name="charting.drilldown">none</option>
+        <option name="refresh.display">progressbar</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Web server</title>
+      <chart>
+        <title>HTTP Status</title>
+        <search>
+          <query>index="lab_realtime_logs" sourcetype="apache:access:combined"
+| eval event_category="Web", f_src=coalesce(src_ip, src, "N/A"), f_dest=coalesce(dest_ip, dest, host, "N/A"), f_user="N/A", f_host=coalesce(host, "WebServer")
+| search event_category="$event_type_tok$" f_src="$src_ip_tok$" f_dest="$dest_ip_tok$" f_user="$user_tok$" f_host="$host_tok$"
+| stats count by status</query>
+          <earliest>$time_tok.earliest$</earliest>
+          <latest>$time_tok.latest$</latest>
+        </search>
+        <option name="charting.chart">pie</option>
+        <option name="charting.drilldown">none</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>Web server</title>
+      <chart>
+        <title>Top URL</title>
+        <search>
+          <query>index="lab_realtime_logs" sourcetype="apache:access:combined"
+| eval event_category="Web", f_src=coalesce(src_ip, src, "N/A"), f_dest=coalesce(dest_ip, dest, host, "N/A"), f_user="N/A", f_host=coalesce(host, "WebServer")
+| search event_category="$event_type_tok$" f_src="$src_ip_tok$" f_dest="$dest_ip_tok$" f_user="$user_tok$" f_host="$host_tok$"
+| stats count by url | sort - count | head 10</query>
+          <earliest>$time_tok.earliest$</earliest>
+          <latest>$time_tok.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.drilldown">none</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Web server</title>
+      <table>
+        <title>Web Attack Detection</title>
+        <search>
+          <query>index="lab_realtime_logs" ((sourcetype="apache:access:combined" AND match(url, "(?i)(\bunion\b|\bselect\b|%27|'|\bor\b.+1=1|&lt;script&gt;|%3cscript|alert\(|onerror=|\.\./|/etc/passwd|;|\||&amp;&amp;|\bcat\b|\bwhoami\b)")) OR sourcetype="pfsense:snort")
+| eval event_category=if(sourcetype="pfsense:snort", "IDS", "Web"), attack_detail=coalesce(signature, url), f_src=coalesce(src_ip, src, "N/A"), f_dest=coalesce(dest_ip, dest, host, "N/A"), f_user="N/A", f_host=coalesce(host, dest, "N/A")
+| search event_category="$event_type_tok$" f_src="$src_ip_tok$" f_dest="$dest_ip_tok$" f_user="$user_tok$" f_host="$host_tok$"
+| table _time, sourcetype, f_src, f_dest, attack_detail, status</query>
+          <earliest>$time_tok.earliest$</earliest>
+          <latest>$time_tok.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Security Timeline</title>
+      <chart>
+        <title>Security Timeline</title>
+        <search>
+          <query>index="lab_realtime_logs"
+| eval event_category=case(sourcetype IN ("WinEventLog","linux_secure"),"Auth", sourcetype="pfsense:filterlog","Firewall", sourcetype="pfsense:snort","IDS", sourcetype="apache:access:combined","Web", true(),"Other")
+| eval f_src=coalesce(src_ip, src, "N/A"), f_dest=coalesce(dest_ip, dest, host, "N/A"), f_user=coalesce(user, "N/A"), f_host=coalesce(host, dest, "N/A")
+| search event_category="$event_type_tok$" f_src="$src_ip_tok$" f_dest="$dest_ip_tok$" f_user="$user_tok$" f_host="$host_tok$"
+| timechart span=5m count by event_category</query>
+          <earliest>$time_tok.earliest$</earliest>
+          <latest>$time_tok.latest$</latest>
+        </search>
+        <option name="charting.chart">area</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.drilldown">none</option>
+      </chart>
+    </panel>
+  </row>
+</form>
