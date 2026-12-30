@@ -18,7 +18,4 @@ Summary of the exported dashboard in [reports/07_security_dashboard.pdf](../repo
 | **Web Server** | Web Request (timechart), HTTP Status, Top URL, Web Attack Detection | HTTP statuses: `200`, `301`, `302`, `400`, `404`, `405`, `417`; `/DVWA/` endpoints & Snort alerts |
 | **Security Timeline** | Multi-category Security Timeline | Event distribution across `Auth`, `Firewall`, `IDS`, `Web`, `Other` |
 
-## Optional Polish Before Exporting XML
 
-* Export the Splunk Simple XML or Dashboard Studio JSON from your lab VM into this directory (e.g., `security_dashboard.xml`).
-* Consider renaming column aliases such as `f_user`, `f_src`, `f_dest` and filtering Windows SIDs (e.g., `S-1-5-18`) from the Firewall `Top Source IP` panel.
