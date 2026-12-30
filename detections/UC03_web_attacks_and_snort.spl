@@ -1,0 +1,18 @@
+`comment("UC03 - Web Attacks (SQLi, XSS, Traversal, Command Injection & Snort) | Source: 06_detection_rules.pdf")`
+`comment("Note: PDF text extraction rendered '&&' as '& &'; fixed back to '&&' below.")`
+
+`comment("=== Standard SPL ===")`
+index="lab_realtime_logs" (
+    (sourcetype="apache:access:combined" AND match(url, "(?i)(\bunion\b|\bselect\b|%27|'|\bor\b.+1=1|<script>|%3cscript|alert\(|onerror=|\.\./|/etc/passwd|;|\||&&|\bcat\b|\bwhoami\b)"))
+    OR (sourcetype="pfsense:snort")
+)
+| eval attack_detail=coalesce(signature, url)
+| eval src_ip=coalesce(src_ip, src)
+| table _time, sourcetype, src_ip, dest_ip, attack_detail, status
+
+`comment("=== CIM tstats Variant 1: Intrusion Detection (Snort) ===")`
+| tstats summariesonly=false count from datamodel=Intrusion_Detection by _time, IDS_Attacks.src, IDS_Attacks.dest, IDS_Attacks.signature, IDS_Attacks.severity span=5m
+
+`comment("=== CIM tstats Variant 2: Web Data Model (requires acceleration when summariesonly=true) ===")`
+| tstats summariesonly=true count from datamodel=Web by _time, Web.src, Web.dest, Web.http_method, Web.url, Web.status span=5m
+| where match('Web.url', "(?i)(\bunion\b|\bselect\b|%27|'|\bor\b.+1=1|<script>|%3cscript|alert\(|onerror=|\.\./|/etc/passwd|;|\||&&|\bcat\b|\bwhoami\b)")

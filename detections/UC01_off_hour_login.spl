@@ -1,0 +1,17 @@
+`comment("UC01 - Off-Hour Login Detection | Source: 06_detection_rules.pdf")`
+`comment("Business Hours: 08:30 - 17:30, Monday - Friday (wday 1..5)")`
+
+`comment("=== Standard SPL ===")`
+index="lab_realtime_logs" ((sourcetype="WinEventLog" EventCode=4624 Logon_Type IN (2, 10)) OR (sourcetype="linux_secure" "Accepted"))
+| where isnotnull(user) AND NOT match(user, "(?i)(\$$|^system$|^local service$|^network service$|^anonymous logon$|^dwm-|^umfd-)")
+| eval hhmm=tonumber(strftime(_time, "%H%M")), wday=tonumber(strftime(_time, "%u"))
+| where hhmm < 830 OR hhmm > 1730 OR wday > 5
+| eval src_ip=coalesce(src_ip, src, "Local")
+| table _time, sourcetype, user, src_ip, dest, Logon_Type
+
+`comment("=== CIM tstats Variant (Authentication Data Model) ===")`
+`comment("Remove leading comment wrapper when running this search separately")`
+| tstats summariesonly=false count from datamodel=Authentication where Authentication.action="success" by _time, Authentication.user, Authentication.src, Authentication.dest, Authentication.app span=1m
+| where NOT match('Authentication.user', "(?i)(\$$|^system$|^local service$|^network service$|^anonymous logon$|^dwm-|^umfd-)")
+| eval hhmm=tonumber(strftime(_time, "%H%M")), wday=tonumber(strftime(_time, "%u"))
+| where hhmm < 830 OR hhmm > 1730 OR wday > 5

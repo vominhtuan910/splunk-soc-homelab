@@ -1,0 +1,24 @@
+# Splunk / local runtime artifacts
+local/
+*.bak
+*.tmp
+*.swp
+
+# Raw lab logs & packet captures (never commit sensitive/large raw data)
+*.log
+*.evtx
+*.pcap
+*.pcapng
+*.csv
+
+# Secrets & credentials
+*.env
+*.key
+*.pem
+passwords.conf
+authentication.conf
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini

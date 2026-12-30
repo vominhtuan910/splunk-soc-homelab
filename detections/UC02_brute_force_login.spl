@@ -1,0 +1,13 @@
+`comment("UC02 - Multiple Failed Logins (>= 5 attempts / 5 min) | Source: 06_detection_rules.pdf")`
+
+`comment("=== Standard SPL ===")`
+index="lab_realtime_logs" ((sourcetype="WinEventLog" EventCode=4625) OR (sourcetype="linux_secure" "Failed password"))
+| eval src_ip=coalesce(src_ip, src, "Unknown")
+| bin _time span=5m
+| stats count as failed_attempts, values(sourcetype) as log_source, values(dest) as target_host by _time, src_ip, user
+| where failed_attempts >= 5
+
+`comment("=== CIM tstats Variant (Authentication Data Model) ===")`
+`comment("Remove leading comment wrapper when running this search separately")`
+| tstats summariesonly=false count as failed_attempts from datamodel=Authentication where Authentication.action="failure" by _time, Authentication.src, Authentication.user, Authentication.dest span=5m
+| where failed_attempts >= 5

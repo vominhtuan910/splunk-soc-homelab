@@ -1,0 +1,13 @@
+`comment("CIM Data Model tstats queries mapped in 04_data_model.pdf & 06_detection_rules.pdf")`
+
+`comment("1. Authentication (WinEventLog & linux_secure)")`
+| tstats summariesonly=false count from datamodel=Authentication where Authentication.action="success" by _time, Authentication.user, Authentication.src, Authentication.dest, Authentication.app span=1m
+
+`comment("2. Intrusion_Detection (pfsense:snort)")`
+| tstats summariesonly=false count from datamodel=Intrusion_Detection by _time, IDS_Attacks.src, IDS_Attacks.dest, IDS_Attacks.signature, IDS_Attacks.severity span=5m
+
+`comment("3. Network_Traffic (pfsense:filterlog) - Reference template; verify against screenshot in 04_data_model.pdf")`
+| tstats summariesonly=false count from datamodel=Network_Traffic by _time, All_Traffic.src, All_Traffic.dest, All_Traffic.dest_port, All_Traffic.transport, All_Traffic.action span=5m
+
+`comment("4. Web (apache:access:combined) - Requires Data Model acceleration for summariesonly=true")`
+| tstats summariesonly=true count from datamodel=Web by _time, Web.src, Web.dest, Web.http_method, Web.url, Web.status span=5m
