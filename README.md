@@ -35,43 +35,11 @@ flowchart LR
 
 ## Repository Structure
 
-```text
-splunk-soc-homelab/
-├── README.md
-├── LICENSE
-├── .gitignore
-├── configs/
-│   ├── pfsense/
-│   │   └── README.md                # pfSense 2.7.2 + Snort IDS/IPS notes
-│   ├── splunk/
-│   │   ├── indexes.conf             # lab_realtime_logs index template
-│   │   ├── props.conf               # FIELDALIAS template for CIM normalization
-│   │   └── savedsearches.conf       # Alert stanzas for UC01, UC02, UC03
-│   └── windows/
-│       └── enable_audit_policy.bat  # auditpol script for logon/auth events
-├── detections/
-│   ├── README.md                    # Use cases, MITRE ATT&CK mapping, FP tuning
-│   ├── UC01_off_hour_login.spl
-│   ├── UC02_brute_force_login.spl
-│   ├── UC03_web_attacks_and_snort.spl
-│   └── tstats_data_models.spl       # CIM Data Model tstats queries
-├── dashboards/
-│   └── README.md                    # Dashboard panel breakdown & recorded metrics
-├── docs/
-│   ├── attack_simulation_notes.md   # Nikto, SQLi, XSS, Traversal, CMDi & IPS test
-│   └── addons_and_references.md     # Official add-on & repo links
-├── images/
-│   └── README.md                    # Checklist of screenshots to export from PDFs
-└── reports/
-    ├── README.md                    # Mapping of the 7 practical PDF reports
-    ├── 01_log_collection.pdf
-    ├── 02_windows_audit_policy.pdf
-    ├── 03_parsing_and_cim.pdf
-    ├── 04_data_model.pdf
-    ├── 05_attack_simulation_and_ips.pdf
-    ├── 06_detection_rules.pdf
-    └── 07_security_dashboard.pdf
-```
+* [`configs/`](configs/) — Splunk (`indexes.conf`, `props.conf`, `savedsearches.conf`), pfSense/Snort notes, and Windows `auditpol` script
+* [`detections/`](detections/) — UC01–UC03 SPL rules and `tstats` Data Model queries
+* [`dashboards/`](dashboards/) — Simple XML export (`security_dashboard.xml`) and panel summary
+* [`docs/`](docs/) — Attack simulation notes (IDS vs. IPS) and add-on references
+* [`reports/`](reports/) — 7 practical milestone PDF reports
 
 ---
 
